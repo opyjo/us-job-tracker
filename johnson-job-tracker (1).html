@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>US Job Tracker — Johnson</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#0f0f0f;--ink2:#3a3a3a;--ink3:#7a7a7a;--ink4:#b0b0b0;
+  --bg:#f5f3ee;--surface:#fffef9;--surface2:#f0ede6;
+  --teal:#0d7a5f;--teal-l:#e0f5ef;--teal-d:#085041;
+  --amber:#b86a00;--amber-l:#fef3e2;
+  --red:#c0392b;--red-l:#fdecea;
+  --blue:#1a5fa8;--blue-l:#e8f1fb;
+  --accent:#0d7a5f;
+}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
+h1,h2,h3{font-family:'Syne',sans-serif}
+
+/* Layout */
+.topbar{background:var(--ink);color:#fff;padding:14px 28px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.topbar-title{font-family:'Syne',sans-serif;font-weight:700;font-size:16px;letter-spacing:0.02em}
+.topbar-sub{font-family:'DM Mono',monospace;font-size:11px;color:#aaa;margin-top:2px}
+
+/* Stats bar */
+.statsbar{background:var(--surface);border-bottom:1px solid #e0ddd6;padding:14px 28px;display:flex;gap:28px;align-items:center;overflow-x:auto;flex-wrap:wrap}
+.stat{text-align:left;flex-shrink:0}
+.stat-num{font-family:'Syne',sans-serif;font-size:22px;font-weight:700;color:var(--ink);line-height:1}
+.stat-label{font-size:11px;color:var(--ink3);margin-top:3px;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:0.05em}
+.stat-div{width:1px;height:32px;background:#e0ddd6;flex-shrink:0}
+
+/* Main */
+.main{padding:24px 28px;display:grid;grid-template-columns:1fr 340px;gap:20px;align-items:start;max-width:1400px;margin:0 auto}
+@media(max-width:960px){.main{grid-template-columns:1fr;padding:16px}}
+
+/* Panel */
+.panel{background:var(--surface);border:1px solid #e0ddd6;border-radius:10px;overflow:hidden;margin-bottom:0}
+.panel-header{padding:14px 18px;border-bottom:1px solid #e0ddd6;display:flex;align-items:center;justify-content:space-between}
+.panel-title{font-family:'Syne',sans-serif;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:var(--ink2)}
+
+/* Filters */
+.filters{display:flex;gap:8px;padding:12px 18px;border-bottom:1px solid #e0ddd6;flex-wrap:wrap;background:var(--surface2)}
+.filter-btn{font-size:12px;padding:4px 12px;border-radius:20px;border:1px solid #d0cdc6;background:transparent;color:var(--ink2);cursor:pointer;font-family:'DM Sans',sans-serif;transition:all 0.15s}
+.filter-btn:hover{border-color:var(--ink);color:var(--ink)}
+.filter-btn.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+/* Table */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{padding:10px 14px;text-align:left;font-family:'DM Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:0.08em;color:var(--ink3);border-bottom:1px solid #e0ddd6;white-space:nowrap;background:var(--surface2)}
+td{padding:11px 14px;border-bottom:1px solid #f0ede6;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#faf8f3;cursor:pointer}
+tr.selected td{background:#e8f5ef}
+.company-name{font-weight:500;color:var(--ink);font-size:13px}
+.role-type{font-size:11px;color:var(--ink3);font-family:'DM Mono',monospace;margin-top:2px}
+
+/* Badges */
+.badge{display:inline-flex;align-items:center;font-size:11px;padding:3px 8px;border-radius:4px;font-weight:500;white-space:nowrap;font-family:'DM Mono',monospace}
+.badge-saved{background:#f0ede6;color:var(--ink2)}
+.badge-applied{background:var(--blue-l);color:var(--blue)}
+.badge-screen{background:var(--amber-l);color:var(--amber)}
+.badge-interview{background:#efe8fb;color:#5a3a9e}
+.badge-offer{background:var(--teal-l);color:var(--teal-d)}
+.badge-rejected{background:var(--red-l);color:var(--red)}
+.badge-tpm{background:var(--teal-l);color:var(--teal-d)}
+.badge-bsa{background:var(--blue-l);color:var(--blue)}
+.badge-us{background:#fff3e0;color:#a05000}
+
+/* Priority dot */
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+.dot-high{background:#c0392b}.dot-med{background:#b86a00}.dot-low{background:#7a7a7a}
+
+/* Buttons */
+.btn{font-family:'DM Sans',sans-serif;font-size:13px;padding:7px 16px;border-radius:6px;cursor:pointer;border:none;transition:all 0.15s;font-weight:500}
+.btn-primary{background:var(--ink);color:#fff}.btn-primary:hover{background:#333}
+.btn-sm{padding:4px 10px;font-size:12px;border-radius:4px;border:1px solid #d0cdc6;background:transparent;color:var(--ink2);cursor:pointer;font-family:'DM Sans',sans-serif;transition:all 0.15s}
+.btn-sm:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn-danger{background:var(--red-l);color:var(--red);border:1px solid #f0b8b4 !important}
+.btn-danger:hover{background:var(--red) !important;color:#fff !important}
+
+/* Form */
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:11px;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:0.06em;color:var(--ink3);margin-bottom:5px}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:8px 11px;font-size:13px;font-family:'DM Sans',sans-serif;border:1px solid #d0cdc6;border-radius:6px;background:var(--surface);color:var(--ink);outline:none;transition:border 0.15s}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--accent)}
+.form-group textarea{resize:vertical;min-height:60px;font-size:12px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:600px){.form-row{grid-template-columns:1fr}}
+
+/* Detail */
+.detail-empty{padding:40px 24px;text-align:center;color:var(--ink4)}
+.detail-section{padding:16px 18px;border-bottom:1px solid #f0ede6}
+.detail-section:last-child{border-bottom:none}
+.detail-label{font-size:10px;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:0.08em;color:var(--ink3);margin-bottom:6px}
+.detail-company{font-family:'Syne',sans-serif;font-size:18px;font-weight:700;color:var(--ink)}
+.detail-role{font-size:13px;color:var(--ink2);margin-top:3px}
+.timeline{display:flex;flex-direction:column;gap:8px}
+.timeline-item{display:flex;gap:10px;align-items:flex-start}
+.timeline-dot{width:8px;height:8px;border-radius:50%;background:var(--teal);margin-top:4px;flex-shrink:0}
+.timeline-text{font-size:12px;color:var(--ink2)}
+.timeline-date{font-size:11px;color:var(--ink3);font-family:'DM Mono',monospace}
+
+/* Status select */
+.status-select{font-size:11px;padding:3px 6px;border-radius:4px;border:1px solid #d0cdc6;font-family:'DM Mono',monospace;cursor:pointer;background:var(--surface)}
+
+/* Notes */
+.notes-area{width:100%;font-size:12px;padding:8px;border:1px solid #d0cdc6;border-radius:6px;font-family:'DM Sans',sans-serif;resize:vertical;min-height:70px;background:var(--surface);color:var(--ink)}
+.notes-area:focus{outline:none;border-color:var(--accent)}
+
+/* Salary */
+.salary-badge{font-family:'DM Mono',monospace;font-size:12px;font-weight:500;color:var(--teal-d);background:var(--teal-l);padding:2px 8px;border-radius:4px}
+
+/* Progress */
+.progress-track{width:100%;height:4px;background:#e0ddd6;border-radius:2px;margin-top:8px}
+.progress-fill{height:4px;border-radius:2px;background:var(--teal);transition:width 0.3s}
+
+/* Toast */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--ink);color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;font-family:'DM Sans',sans-serif;z-index:9999;opacity:0;transform:translateY(10px);transition:all 0.25s;pointer-events:none;box-shadow:0 4px 20px rgba(0,0,0,0.2)}
+.toast.show{opacity:1;transform:translateY(0)}
+
+/* Scrollable */
+.app-list{max-height:560px;overflow-y:auto}
+.app-list::-webkit-scrollbar{width:4px}
+.app-list::-webkit-scrollbar-thumb{background:#d0cdc6;border-radius:2px}
+
+/* Add panel */
+.add-panel{display:none}
+.add-panel.open{display:block}
+
+/* Empty */
+.empty-table{padding:48px;text-align:center;color:var(--ink3);font-size:13px}
+
+/* Export/import bar */
+.toolbar{display:flex;gap:8px;align-items:center}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <div class="topbar-title">US Job Tracker — Johnson</div>
+    <div class="topbar-sub">TPM · Business Systems Analyst · Remote from Ontario, EST</div>
+  </div>
+  <div class="toolbar">
+    <button class="btn-sm" onclick="exportData()" style="color:#ccc;border-color:#444">↓ Export</button>
+    <button class="btn-sm" onclick="document.getElementById('import-file').click()" style="color:#ccc;border-color:#444">↑ Import</button>
+    <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(event)">
+    <button class="btn btn-primary" onclick="toggleAdd()" id="add-btn">+ Add application</button>
+  </div>
+</div>
+
+<div class="statsbar" id="statsbar"></div>
+
+<div class="main">
+  <!-- Left column -->
+  <div style="display:flex;flex-direction:column;gap:16px">
+
+    <!-- Add / Edit form -->
+    <div class="panel add-panel" id="add-panel">
+      <div class="panel-header">
+        <span class="panel-title" id="form-title">New application</span>
+        <button class="btn-sm" onclick="toggleAdd()">✕ Close</button>
+      </div>
+      <div style="padding:18px">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Company *</label>
+            <input type="text" id="f-company" placeholder="e.g. Stripe">
+          </div>
+          <div class="form-group">
+            <label>Role title *</label>
+            <input type="text" id="f-role" placeholder="e.g. Senior TPM">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Role type</label>
+            <select id="f-type">
+              <option value="TPM">Technical Program/Product Manager</option>
+              <option value="BSA">Business Systems Analyst</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Status</label>
+            <select id="f-status">
+              <option value="saved">Saved</option>
+              <option value="applied">Applied</option>
+              <option value="screen">Phone screen</option>
+              <option value="interview">Interview</option>
+              <option value="offer">Offer</option>
+              <option value="rejected">Rejected</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Salary / Rate (USD)</label>
+            <input type="text" id="f-salary" placeholder="e.g. $140K or $85/hr">
+          </div>
+          <div class="form-group">
+            <label>Applied / saved date</label>
+            <input type="date" id="f-date">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Job URL</label>
+            <input type="text" id="f-url" placeholder="https://...">
+          </div>
+          <div class="form-group">
+            <label>Priority</label>
+            <select id="f-priority">
+              <option value="high">High</option>
+              <option value="med">Medium</option>
+              <option value="low">Low</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Notes</label>
+          <textarea id="f-notes" placeholder="Recruiter name, key requirements, follow-up actions, interview feedback..."></textarea>
+        </div>
+        <div class="form-group">
+          <label>Next follow-up date</label>
+          <input type="date" id="f-followup">
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-primary" onclick="saveApp()">Save application</button>
+          <button class="btn-sm" onclick="clearForm()">Clear</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Applications table -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Applications</span>
+        <div style="display:flex;align-items:center;gap:12px">
+          <input type="text" id="search-input" placeholder="Search..." onkeyup="render()" style="font-size:12px;padding:4px 10px;border:1px solid #d0cdc6;border-radius:20px;width:140px;font-family:'DM Sans',sans-serif;outline:none;background:var(--surface)">
+          <span style="font-size:11px;color:var(--ink3);font-family:'DM Mono',monospace" id="app-count">0 roles</span>
+        </div>
+      </div>
+      <div class="filters">
+        <button class="filter-btn active" onclick="setFilter('all',this)">All</button>
+        <button class="filter-btn" onclick="setFilter('saved',this)">Saved</button>
+        <button class="filter-btn" onclick="setFilter('applied',this)">Applied</button>
+        <button class="filter-btn" onclick="setFilter('screen',this)">Phone screen</button>
+        <button class="filter-btn" onclick="setFilter('interview',this)">Interview</button>
+        <button class="filter-btn" onclick="setFilter('offer',this)">Offer</button>
+        <button class="filter-btn" onclick="setFilter('TPM',this)">TPM only</button>
+        <button class="filter-btn" onclick="setFilter('BSA',this)">BSA only</button>
+        <button class="filter-btn" onclick="setFilter('followup',this)">Follow-up due</button>
+      </div>
+      <div class="table-wrap app-list">
+        <table>
+          <thead>
+            <tr>
+              <th>Company / Role</th>
+              <th>Type</th>
+              <th>Status</th>
+              <th>Pri</th>
+              <th>Salary (USD)</th>
+              <th>Date</th>
+              <th>Follow-up</th>
+            </tr>
+          </thead>
+          <tbody id="app-tbody"></tbody>
+        </table>
+        <div class="empty-table" id="empty-msg" style="display:none">
+          No applications yet. Hit <strong>+ Add application</strong> to start tracking.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right column -->
+  <div style="display:flex;flex-direction:column;gap:16px">
+
+    <!-- Detail panel -->
+    <div class="panel" id="detail-panel">
+      <div class="detail-empty" id="detail-empty">
+        <div style="font-size:32px;margin-bottom:12px;opacity:0.3">📋</div>
+        <div style="font-size:13px;color:var(--ink3)">Click a row to view details</div>
+      </div>
+      <div id="detail-content" style="display:none"></div>
+    </div>
+
+    <!-- Priority targets -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Priority targets</span>
+        <span style="font-size:11px;font-family:'DM Mono',monospace;color:var(--ink3)" id="targets-progress"></span>
+      </div>
+      <div style="padding:14px 18px;display:flex;flex-direction:column;gap:10px" id="target-list"></div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = 'johnson-job-tracker-v2';
+
+const TARGETS = [
+  {name:'Stripe',type:'TPM',note:'Remote-friendly, payments domain, CPA valued'},
+  {name:'Brex',type:'TPM',note:'Remote-first, finance products team'},
+  {name:'Capco',type:'BSA',note:'FinServ consulting, CPA + banking = strong fit'},
+  {name:'Slalom',type:'BSA',note:'Digital transformation, remote consulting'},
+  {name:'Plaid',type:'TPM',note:'Integrations TPM, remote-friendly'},
+  {name:'FIS Global',type:'BSA',note:'Core banking systems BSA'},
+  {name:'Rippling',type:'TPM',note:'Remote-first platform TPM'},
+  {name:'Fiserv',type:'BSA',note:'Payments & processing BSA'},
+  {name:'Salesforce',type:'TPM',note:'Canadian entity, Technical PM roles'},
+  {name:'Accenture US',type:'BSA',note:'FinServ BSA, CPA + tech = premium billing'},
+  {name:'Marqeta',type:'TPM',note:'Card issuing TPM, remote-friendly'},
+  {name:'Cognizant',type:'BSA',note:'Banking & payments BSA, remote'},
+  {name:'Jack Henry',type:'BSA',note:'Fintech integrations BSA, remote-first'},
+  {name:'Adyen',type:'TPM',note:'Canadian entity, merchant products TPM'},
+];
+
+let apps = [];
+let filter = 'all';
+let selectedId = null;
+let editing = null;
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) apps = JSON.parse(raw);
+  } catch(e) { apps = []; }
+  render();
+}
+
+function saveData() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(apps)); }
+  catch(e) { console.error('Storage error', e); }
+}
+
+function genId() { return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+
+function today() { return new Date().toISOString().split('T')[0]; }
+
+function toggleAdd() {
+  const p = document.getElementById('add-panel');
+  const btn = document.getElementById('add-btn');
+  if (p.classList.contains('open')) {
+    p.classList.remove('open');
+    btn.textContent = '+ Add application';
+    editing = null;
+    clearForm();
+  } else {
+    document.getElementById('form-title').textContent = 'New application';
+    p.classList.add('open');
+    btn.textContent = '✕ Cancel';
+    document.getElementById('f-date').value = today();
+    p.scrollIntoView({behavior:'smooth',block:'start'});
+  }
+}
+
+function clearForm() {
+  ['f-company','f-role','f-salary','f-url','f-notes','f-date','f-followup'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  document.getElementById('f-type').value = 'TPM';
+  document.getElementById('f-status').value = 'saved';
+  document.getElementById('f-priority').value = 'high';
+  editing = null;
+}
+
+function saveApp() {
+  const company = document.getElementById('f-company').value.trim();
+  const role = document.getElementById('f-role').value.trim();
+  if (!company) { showToast('Company name is required'); return; }
+  if (!role) { showToast('Role title is required'); return; }
+
+  const oldApp = editing ? apps.find(a => a.id === editing) : null;
+  const newStatus = document.getElementById('f-status').value;
+
+  let history = oldApp ? [...(oldApp.history || [])] : [{date: today(), event: 'Added to tracker'}];
+  if (oldApp && oldApp.status !== newStatus) {
+    history.push({date: today(), event: 'Status → ' + statusLabel(newStatus)});
+  }
+
+  const app = {
+    id: editing || genId(),
+    company,
+    role,
+    type: document.getElementById('f-type').value,
+    status: newStatus,
+    salary: document.getElementById('f-salary').value.trim(),
+    date: document.getElementById('f-date').value,
+    followup: document.getElementById('f-followup').value,
+    url: document.getElementById('f-url').value.trim(),
+    notes: document.getElementById('f-notes').value.trim(),
+    priority: document.getElementById('f-priority').value,
+    history,
+    createdAt: oldApp ? oldApp.createdAt : Date.now()
+  };
+
+  if (editing) {
+    const idx = apps.findIndex(a => a.id === editing);
+    apps[idx] = app;
+    showToast('Application updated');
+  } else {
+    apps.unshift(app);
+    showToast('Application saved ✓');
+  }
+
+  saveData();
+  render();
+  toggleAdd();
+  selectedId = app.id;
+  renderDetail();
+}
+
+function deleteApp(id) {
+  if (!confirm('Remove this application? This cannot be undone.')) return;
+  apps = apps.filter(a => a.id !== id);
+  if (selectedId === id) selectedId = null;
+  saveData();
+  render();
+  renderDetail();
+  showToast('Removed');
+}
+
+function editApp(id) {
+  const app = apps.find(a => a.id === id);
+  if (!app) return;
+  editing = id;
+  document.getElementById('form-title').textContent = 'Edit — ' + app.company;
+  document.getElementById('f-company').value = app.company;
+  document.getElementById('f-role').value = app.role;
+  document.getElementById('f-type').value = app.type;
+  document.getElementById('f-status').value = app.status;
+  document.getElementById('f-salary').value = app.salary || '';
+  document.getElementById('f-date').value = app.date || '';
+  document.getElementById('f-followup').value = app.followup || '';
+  document.getElementById('f-url').value = app.url || '';
+  document.getElementById('f-notes').value = app.notes || '';
+  document.getElementById('f-priority').value = app.priority || 'high';
+  const p = document.getElementById('add-panel');
+  if (!p.classList.contains('open')) {
+    p.classList.add('open');
+    document.getElementById('add-btn').textContent = '✕ Cancel';
+  }
+  p.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function updateStatus(id, val) {
+  const app = apps.find(a => a.id === id);
+  if (!app) return;
+  app.status = val;
+  app.history = [...(app.history || []), {date: today(), event: 'Status → ' + statusLabel(val)}];
+  saveData();
+  render();
+  if (selectedId === id) renderDetail();
+  showToast('Status → ' + statusLabel(val));
+}
+
+function saveNote(id) {
+  const app = apps.find(a => a.id === id);
+  if (!app) return;
+  app.notes = document.getElementById('quick-note-' + id).value;
+  saveData();
+  showToast('Note saved ✓');
+}
+
+function setFilter(f, el) {
+  filter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  render();
+}
+
+function filteredApps() {
+  const search = (document.getElementById('search-input')?.value || '').toLowerCase();
+  let list = apps;
+  if (filter === 'TPM' || filter === 'BSA') list = list.filter(a => a.type === filter);
+  else if (filter === 'followup') list = list.filter(a => a.followup && a.followup <= today() && !['offer','rejected'].includes(a.status));
+  else if (filter !== 'all') list = list.filter(a => a.status === filter);
+  if (search) list = list.filter(a => (a.company+a.role+a.notes).toLowerCase().includes(search));
+  return list;
+}
+
+function statusLabel(s) {
+  return {saved:'Saved',applied:'Applied',screen:'Phone screen',interview:'Interview',offer:'Offer 🎉',rejected:'Rejected'}[s] || s;
+}
+function statusClass(s) {
+  return {saved:'badge-saved',applied:'badge-applied',screen:'badge-screen',interview:'badge-interview',offer:'badge-offer',rejected:'badge-rejected'}[s] || 'badge-saved';
+}
+function dotClass(p) {
+  return {high:'dot-high',med:'dot-med',low:'dot-low'}[p] || 'dot-low';
+}
+
+function isFollowupDue(app) {
+  return app.followup && app.followup <= today() && !['offer','rejected'].includes(app.status);
+}
+
+function render() {
+  renderStats();
+  renderTable();
+  renderTargets();
+}
+
+function renderStats() {
+  const total = apps.length;
+  const pipeline = apps.filter(a => !['rejected','saved'].includes(a.status)).length;
+  const interviews = apps.filter(a => a.status === 'interview').length;
+  const offers = apps.filter(a => a.status === 'offer').length;
+  const tpm = apps.filter(a => a.type === 'TPM').length;
+  const bsa = apps.filter(a => a.type === 'BSA').length;
+  const responded = apps.filter(a => !['saved','rejected'].includes(a.status) && a.status !== 'applied').length;
+  const applied = apps.filter(a => a.status !== 'saved').length;
+  const rate = applied > 0 ? Math.round((responded / applied) * 100) : 0;
+  const due = apps.filter(isFollowupDue).length;
+
+  document.getElementById('statsbar').innerHTML = `
+    <div class="stat"><div class="stat-num">${total}</div><div class="stat-label">Total</div></div>
+    <div class="stat-div"></div>
+    <div class="stat"><div class="stat-num">${pipeline}</div><div class="stat-label">Active</div></div>
+    <div class="stat-div"></div>
+    <div class="stat"><div class="stat-num">${interviews}</div><div class="stat-label">Interviews</div></div>
+    <div class="stat-div"></div>
+    <div class="stat"><div class="stat-num">${offers}</div><div class="stat-label">Offers</div></div>
+    <div class="stat-div"></div>
+    <div class="stat"><div class="stat-num">${tpm}</div><div class="stat-label">TPM</div></div>
+    <div class="stat-div"></div>
+    <div class="stat"><div class="stat-num">${bsa}</div><div class="stat-label">BSA</div></div>
+    <div class="stat-div"></div>
+    <div class="stat">
+      <div class="stat-num">${rate}%</div>
+      <div class="stat-label">Response rate</div>
+      <div class="progress-track"><div class="progress-fill" style="width:${rate}%"></div></div>
+    </div>
+    ${due > 0 ? `<div class="stat-div"></div><div class="stat"><div class="stat-num" style="color:var(--amber)">${due}</div><div class="stat-label" style="color:var(--amber)">Follow-up due</div></div>` : ''}
+  `;
+}
+
+function renderTable() {
+  const list = filteredApps();
+  const tbody = document.getElementById('app-tbody');
+  const empty = document.getElementById('empty-msg');
+  document.getElementById('app-count').textContent = list.length + ' role' + (list.length !== 1 ? 's' : '');
+
+  if (!list.length) {
+    tbody.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+
+  tbody.innerHTML = list.map(a => `
+    <tr onclick="selectApp('${a.id}')" class="${selectedId === a.id ? 'selected' : ''}">
+      <td>
+        <div class="company-name">${a.company}${isFollowupDue(a) ? ' <span style="color:var(--amber);font-size:11px">● follow-up</span>' : ''}</div>
+        <div class="role-type">${a.role}</div>
+      </td>
+      <td><span class="badge ${a.type === 'TPM' ? 'badge-tpm' : 'badge-bsa'}">${a.type}</span></td>
+      <td>
+        <select class="status-select" onclick="event.stopPropagation()" onchange="updateStatus('${a.id}',this.value)">
+          ${['saved','applied','screen','interview','offer','rejected'].map(s =>
+            `<option value="${s}" ${a.status === s ? 'selected' : ''}>${statusLabel(s)}</option>`
+          ).join('')}
+        </select>
+      </td>
+      <td><span class="dot ${dotClass(a.priority)}"></span></td>
+      <td>${a.salary ? `<span class="salary-badge">${a.salary}</span>` : '<span style="color:var(--ink4);font-size:12px">—</span>'}</td>
+      <td style="font-size:11px;font-family:monospace;color:var(--ink3);white-space:nowrap">${a.date || '—'}</td>
+      <td style="font-size:11px;font-family:monospace;color:${isFollowupDue(a)?'var(--amber)':'var(--ink3)'};white-space:nowrap">${a.followup || '—'}</td>
+    </tr>
+  `).join('');
+}
+
+function selectApp(id) {
+  selectedId = id;
+  renderTable();
+  renderDetail();
+}
+
+function renderDetail() {
+  const empty = document.getElementById('detail-empty');
+  const content = document.getElementById('detail-content');
+  if (!selectedId) {
+    empty.style.display = 'block';
+    content.style.display = 'none';
+    return;
+  }
+  const app = apps.find(a => a.id === selectedId);
+  if (!app) { empty.style.display = 'block'; content.style.display = 'none'; return; }
+  empty.style.display = 'none';
+  content.style.display = 'block';
+
+  const history = [...(app.history || [])].reverse();
+
+  content.innerHTML = `
+    <div class="detail-section" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+      <div>
+        <div class="detail-company">${app.company}</div>
+        <div class="detail-role">${app.role}</div>
+        <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
+          <span class="badge ${app.type === 'TPM' ? 'badge-tpm' : 'badge-bsa'}">${app.type}</span>
+          <span class="badge ${statusClass(app.status)}">${statusLabel(app.status)}</span>
+          <span class="badge badge-us">🇺🇸 US remote</span>
+          ${app.salary ? `<span class="salary-badge">${app.salary}</span>` : ''}
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end;flex-shrink:0">
+        <button class="btn-sm" onclick="editApp('${app.id}')">Edit</button>
+        <button class="btn-sm btn-danger" onclick="deleteApp('${app.id}')">Remove</button>
+      </div>
+    </div>
+
+    ${app.date || app.followup ? `
+    <div class="detail-section">
+      <div style="display:flex;gap:24px">
+        ${app.date ? `<div><div class="detail-label">Date added</div><div style="font-size:13px;font-family:monospace">${app.date}</div></div>` : ''}
+        ${app.followup ? `<div><div class="detail-label">Follow-up</div><div style="font-size:13px;font-family:monospace;color:${isFollowupDue(app)?'var(--amber)':'var(--ink)'}">${app.followup}${isFollowupDue(app)?' ● due':''}</div></div>` : ''}
+      </div>
+    </div>` : ''}
+
+    ${app.url ? `
+    <div class="detail-section">
+      <div class="detail-label">Job posting</div>
+      <a href="${app.url}" target="_blank" rel="noopener" style="font-size:12px;color:var(--blue);word-break:break-all">${app.url} ↗</a>
+    </div>` : ''}
+
+    <div class="detail-section">
+      <div class="detail-label">Notes</div>
+      <textarea class="notes-area" id="quick-note-${app.id}" placeholder="Add notes, recruiter details, interview feedback...">${app.notes || ''}</textarea>
+      <button class="btn-sm" style="margin-top:6px" onclick="saveNote('${app.id}')">Save note</button>
+    </div>
+
+    <div class="detail-section">
+      <div class="detail-label">Activity timeline</div>
+      <div class="timeline">
+        ${history.length ? history.map(h => `
+          <div class="timeline-item">
+            <div class="timeline-dot"></div>
+            <div>
+              <div class="timeline-text">${h.event}</div>
+              <div class="timeline-date">${h.date}</div>
+            </div>
+          </div>
+        `).join('') : '<div style="font-size:12px;color:var(--ink3)">No history yet</div>'}
+      </div>
+    </div>
+  `;
+}
+
+function renderTargets() {
+  const el = document.getElementById('target-list');
+  const tracked = TARGETS.filter(t => apps.find(a => a.company.toLowerCase() === t.name.toLowerCase())).length;
+  document.getElementById('targets-progress').textContent = tracked + '/' + TARGETS.length + ' tracked';
+
+  el.innerHTML = TARGETS.map(t => {
+    const existing = apps.find(a => a.company.toLowerCase() === t.name.toLowerCase());
+    return `
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <span style="font-size:13px;font-weight:500;color:${existing ? 'var(--ink3)' : 'var(--ink)'};${existing ? 'text-decoration:line-through' : ''}">${t.name}</span>
+            <span class="badge ${t.type === 'TPM' ? 'badge-tpm' : 'badge-bsa'}" style="font-size:10px">${t.type}</span>
+            ${existing ? `<span class="badge ${statusClass(existing.status)}" style="font-size:10px">${statusLabel(existing.status)}</span>` : ''}
+          </div>
+          <div style="font-size:11px;color:var(--ink3);margin-top:2px">${t.note}</div>
+        </div>
+        ${!existing
+          ? `<button class="btn-sm" style="flex-shrink:0" onclick="quickAdd('${t.name}','${t.type}')">+ Track</button>`
+          : `<span style="font-size:16px;color:var(--teal);flex-shrink:0">✓</span>`
+        }
+      </div>
+    `;
+  }).join('');
+}
+
+function quickAdd(company, type) {
+  document.getElementById('f-company').value = company;
+  document.getElementById('f-type').value = type;
+  document.getElementById('f-role').value = type === 'TPM' ? 'Technical Program Manager' : 'Business Systems Analyst';
+  document.getElementById('f-status').value = 'saved';
+  document.getElementById('f-date').value = today();
+  const t = TARGETS.find(t => t.name === company);
+  if (t) document.getElementById('f-notes').value = t.note;
+  editing = null;
+  document.getElementById('form-title').textContent = 'New application';
+  const p = document.getElementById('add-panel');
+  if (!p.classList.contains('open')) {
+    p.classList.add('open');
+    document.getElementById('add-btn').textContent = '✕ Cancel';
+  }
+  p.scrollIntoView({behavior:'smooth', block:'start'});
+  showToast('Pre-filled from priority targets — review and save');
+}
+
+function exportData() {
+  const blob = new Blob([JSON.stringify(apps, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'johnson-job-tracker-backup-' + today() + '.json';
+  a.click();
+  showToast('Exported ✓');
+}
+
+function importData(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const imported = JSON.parse(ev.target.result);
+      if (!Array.isArray(imported)) throw new Error('Invalid format');
+      if (!confirm(`Import ${imported.length} applications? This will replace your current data.`)) return;
+      apps = imported;
+      saveData();
+      render();
+      showToast('Imported ' + imported.length + ' applications ✓');
+    } catch(err) {
+      showToast('Import failed — invalid file');
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// Init
+loadData();
+</script>
+</body>
+</html>
